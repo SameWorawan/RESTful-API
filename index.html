@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>RESTful API</title>
+
+<style>
+body {
+    background: #0a0a0a;
+    color: #ff2b2b;
+    font-family: 'Courier New', monospace;
+    padding: 40px;
+}
+
+.title-glow {
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000, 0 0 40px #ff0000;
+    margin-bottom: 30px;
+}
+
+h2 {
+    text-shadow: 0 0 10px #ff0000;
+}
+
+input {
+    background: #111;
+    border: 1px solid #ff0000;
+    color: #ff2b2b;
+    padding: 8px;
+    margin-right: 5px;
+    outline: none;
+    box-shadow: 0 0 8px #ff0000;
+}
+
+input:focus {
+    box-shadow: 0 0 15px #ff0000;
+}
+
+button {
+    background: black;
+    border: 1px solid #ff0000;
+    color: #ff2b2b;
+    padding: 8px 15px;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 0 10px #ff0000;
+}
+
+button:hover {
+    background: #ff0000;
+    color: black;
+    box-shadow: 0 0 20px #ff0000;
+}
+
+table {
+    margin-top: 20px;
+    border-collapse: collapse;
+    width: 70%;
+    background: #111;
+    box-shadow: 0 0 20px #ff0000;
+}
+
+th, td {
+    border: 1px solid #ff0000;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background: black;
+    text-shadow: 0 0 10px #ff0000;
+}
+
+tr:hover {
+    background: rgba(255,0,0,0.1);
+}
+</style>
+
+</head>
+<body>
+
+<div class="title-glow">RESTful API</div>
+
+<h2>เพิ่มสินค้า</h2>
+
+<input type="text" id="name" placeholder="ชื่อสินค้า">
+<input type="number" id="price" placeholder="ราคา">
+<button onclick="addProduct()">เพิ่มสินค้า</button>
+
+<h2>รายการสินค้า</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>ชื่อสินค้า</th>
+            <th>ราคา</th>
+            <th>จัดการ</th>
+        </tr>
+    </thead>
+    <tbody id="productList"></tbody>
+</table>
+
+<script>
+
+const API_URL = "https://hosting.udru.ac.th/~it65040233129/workshop_api/api/products.php";
+
+function loadProducts() {
+    fetch(API_URL)
+    .then(res => res.json())
+    .then(data => {
+
+        if (!Array.isArray(data)) {
+            console.error(data);
+            alert("เกิดข้อผิดพลาดที่ API");
+            return;
+        }
+
+        let output = "";
+
+        data.forEach(product => {
+            output += `
+                <tr>
+                    <td>${product.id}</td>
+                    <td>${product.product_name}</td>
+                    <td>${product.price}</td>
+                    <td>
+                        <button onclick="editProduct(${product.id}, \`${product.product_name}\`, ${product.price})">แก้ไข</button>
+                        <button onclick="deleteProduct(${product.id})">ลบ</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("productList").innerHTML = output;
+    })
+    .catch(error => {
+        console.error(error);
+        alert("ไม่สามารถโหลดข้อมูลได้");
+    });
+}
+
+function addProduct() {
+
+    const name = document.getElementById("name").value.trim();
+    const price = document.getElementById("price").value.trim();
+
+    if (!name || !price) {
+        alert("กรอกข้อมูลให้ครบ");
+        return;
+    }
+
+    fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            product_name: name,
+            price: price
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        document.getElementById("name").value = "";
+        document.getElementById("price").value = "";
+        loadProducts();
+    })
+    .catch(error => {
+        console.error(error);
+        alert("เพิ่มสินค้าไม่สำเร็จ");
+    });
+}
+
+function editProduct(id, name, price) {
+
+    const newName = prompt("แก้ไขชื่อสินค้า", name);
+    const newPrice = prompt("แก้ไขราคา", price);
+
+    if (!newName || !newPrice) return;
+
+    fetch(API_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            id: id,
+            product_name: newName,
+            price: newPrice
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadProducts();
+    })
+    .catch(error => {
+        console.error(error);
+        alert("แก้ไขไม่สำเร็จ");
+    });
+}
+
+function deleteProduct(id) {
+
+    if (!confirm("ต้องการลบใช่ไหม?")) return;
+
+    fetch(API_URL, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadProducts();
+    })
+    .catch(error => {
+        console.error(error);
+        alert("ลบไม่สำเร็จ");
+    });
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
